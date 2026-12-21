@@ -12,7 +12,7 @@ results, app = [], None
 
 def check(name, cond):
     results.append((name, bool(cond)))
-    print(("  ✓ " if cond else "  ✗ ") + name, flush=True)
+    print(("  ok   " if cond else "  FAIL ") + name, flush=True)
 
 def steps(w):
     yield 2.5  # first status load

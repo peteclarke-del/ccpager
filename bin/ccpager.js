@@ -22,7 +22,7 @@ const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); if (i < 0) return undefined; args.splice(i, 1); return true; };
 const opt = (name) => { const i = args.indexOf(name); if (i < 0) return undefined; const v = args[i + 1]; args.splice(i, 2); return v; };
 const JSON_OUT = flag('--json');
-const fail = (msg) => { if (JSON_OUT) console.log(JSON.stringify({ ok: false, error: msg })); else console.error('✗ ' + msg); process.exit(1); };
+const fail = (msg) => { if (JSON_OUT) console.log(JSON.stringify({ ok: false, error: msg })); else console.error('error: ' + msg); process.exit(1); };
 
 // ---------- Claude Code targets ----------
 // Every Claude Code surface (VS Code, JetBrains, desktop app, CLI) reads ~/.claude/settings.json.
@@ -168,7 +168,7 @@ ${models.length ? `\n  by model\n${models.map(([m, b]) => `    ${m.padEnd(22)} $
       '\n  To compare, run `ccpager off` for a while (it still counts and logs), then `ccpager on`.');
   }
   if (s.week.net < 0 && s.week.requests >= 50) console.log(`
-  ⚠ Net value this week is negative: cache rewrites cost more than paging saved. That
+  Warning: net value this week is negative: cache rewrites cost more than paging saved. That
     happens when the cutoff moves on a warm cache. Check \`ccpager get\`: largeContext
     should be 0 unless you want to delay auto-compaction at a cost, and pagingMode smart.`);
 }
@@ -211,7 +211,7 @@ async function statusObject() {
 const usageLine = (lim) => {
   if (!lim) return 'not seen yet';
   return lim.windows.filter((w) => w.used != null).map((w) => `${w.label.toLowerCase()} ${Math.round(100 * w.used)}%` +
-    (w.runOutAt && w.runsOutBeforeReset ? ` (runs out ${fmtClock(w.runOutAt)} at this pace ⚠)` : w.resetIn != null && !w.expired ? ` (resets in ${fmtDur(w.resetIn)})` : '')).join(' · ')
+    (w.runOutAt && w.runsOutBeforeReset ? ` (runs out ${fmtClock(w.runOutAt)} at this pace)` : w.resetIn != null && !w.expired ? ` (resets in ${fmtDur(w.resetIn)})` : '')).join(' · ')
     || 'not seen yet';
 };
 
@@ -251,7 +251,7 @@ switch (cmd) {
     process.on('SIGINT', cleanup); process.on('SIGTERM', cleanup);
     const eff = effectiveConfig(config, readState(config.dataDir));
     log.log(`gateway started pid=${process.pid} port=${config.port} upstream=${config.upstream} ${modeLine(eff)}`);
-    if (process.stdout.isTTY) console.log(`✓ ccpager listening on ${url()} → ${config.upstream}\n  ${modeLine(eff)}\n  Log: ${log.file}`);
+    if (process.stdout.isTTY) console.log(`ccpager listening on ${url()} → ${config.upstream}\n  ${modeLine(eff)}\n  Log: ${log.file}`);
     break;
   }
   case 'claude': { // start the gateway and run claude through it in one go
@@ -268,8 +268,8 @@ switch (cmd) {
     if (!(await waitUntilUp(config.port))) fail(`The gateway didn't come up on ${url()}. Check ${logPath(config.dataDir)}. Claude Code settings were NOT changed.`);
     point(GLOBAL_SETTINGS);
     if (JSON_OUT) { console.log(JSON.stringify({ ok: true, method, file })); break; }
-    console.log(`✓ Gateway running on ${url()} via ${method}${file ? `\n  ${file}` : ''}
-✓ Claude Code pointed at it in ${GLOBAL_SETTINGS}
+    console.log(`Gateway running on ${url()} via ${method}${file ? `\n  ${file}` : ''}
+Claude Code pointed at it in ${GLOBAL_SETTINGS}
 
 Next: reload VS Code (Command Palette → "Developer: Reload Window") or open a new
 Claude Code panel. The CLI and desktop app pick it up on their next start.
@@ -281,7 +281,7 @@ Check anytime with: ccpager status     Undo with: ccpager uninstall`);
     setProjects([]);
     await uninstallService(config);
     if (JSON_OUT) { console.log(JSON.stringify({ ok: true })); break; }
-    console.log('✓ ccpager removed from startup and stopped; Claude Code talks to Anthropic directly again.\n  Reload VS Code to apply.');
+    console.log('ccpager removed from startup and stopped; Claude Code talks to Anthropic directly again.\n  Reload VS Code to apply.');
     break;
   }
   case 'service': { // background service only, without touching Claude Code settings
@@ -289,12 +289,12 @@ Check anytime with: ccpager status     Undo with: ccpager uninstall`);
     if (sub === 'install' || sub === 'restart') {
       let r; try { r = await installService(config); } catch (e) { fail(e.message); }
       if (!(await waitUntilUp(config.port))) fail(`The gateway didn't come up on ${url()}. Check ${logPath(config.dataDir)}.`);
-      JSON_OUT ? console.log(JSON.stringify({ ok: true, ...r })) : console.log(`✓ Gateway running on ${url()} via ${r.method}`);
+      JSON_OUT ? console.log(JSON.stringify({ ok: true, ...r })) : console.log(`Gateway running on ${url()} via ${r.method}`);
     } else if (sub === 'remove') {
       const pointed = allTargets().filter((f) => pointedAt(f) === url());
       if (pointed.length && !rest.includes('--force')) fail(`Claude Code is still pointed at ccpager (${pointed.join(', ')}). Turn those off first, or use \`ccpager uninstall\`.`);
       await uninstallService(config);
-      JSON_OUT ? console.log(JSON.stringify({ ok: true })) : console.log('✓ Background service removed and stopped.');
+      JSON_OUT ? console.log(JSON.stringify({ ok: true })) : console.log('Background service removed and stopped.');
     } else fail('Usage: ccpager service install|restart|remove');
     break;
   }
@@ -304,8 +304,8 @@ Check anytime with: ccpager status     Undo with: ccpager uninstall`);
     const g = s.gateway;
     const eff = effectiveConfig(config, readState(config.dataDir));
     const anyPointed = s.targets.global.pointed || s.targets.projects.some((p) => p.pointed);
-    console.log(`gateway   ${g.running ? `✓ running on ${g.url}${g.pid ? ` (pid ${g.pid}, since ${g.startedAt})` : ''}` : '✗ not running'}${s.service ? `  [${s.service}]` : ''}
-claude    ${s.targets.global.pointed ? `✓ all Claude Code apps use ccpager (${GLOBAL_SETTINGS})` : '– not routed globally'}${s.targets.projects.map((p) => `\n          ${p.pointed ? '✓' : '✗'} project ${p.dir}`).join('')}
+    console.log(`gateway   ${g.running ? `running on ${g.url}${g.pid ? ` (pid ${g.pid}, since ${g.startedAt})` : ''}` : 'not running'}${s.service ? `  [${s.service}]` : ''}
+claude    ${s.targets.global.pointed ? `all Claude Code apps use ccpager (${GLOBAL_SETTINGS})` : '– not routed globally'}${s.targets.projects.map((p) => `\n          project ${p.dir}: ${p.pointed ? 'routed' : 'not routed'}`).join('')}
 mode      ${modeLine(eff)}
 settings  ${Object.entries(s.settings).map(([k, v]) => `${k}=${v}`).join(' ')}
 usage     ${usageLine(s.limits)}
@@ -314,16 +314,16 @@ version   ${s.version} (${s.install})${s.restartNeeded ? ` · gateway is running
 protect   ${!s.mode.protect ? 'off' : s.protect.active ? `ACTIVE: ${s.protect.reason}; new sessions start on ${s.settings.protectModel}` : `armed (kicks in when a window would run out before its reset, or passes ${s.settings.protectAt}%)`}
 requests  ${s.stats?.requests ?? 0} so far
 log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
-    if (g.legacy) console.log('\n⚠ An older ccpager is running. Run `ccpager install` to replace it.');
-    if (anyPointed && !g.running) console.log(`\n⚠ Claude Code is pointed at ccpager but it isn't running, so requests will fail.\n  Fix: ccpager install   (or ccpager disable to go direct)`);
+    if (g.legacy) console.log('\nWarning: an older ccpager is running. Run `ccpager install` to replace it.');
+    if (anyPointed && !g.running) console.log(`\nWarning: Claude Code is pointed at ccpager but it isn't running, so requests will fail.\n  Fix: ccpager install   (or ccpager disable to go direct)`);
     process.exit(anyPointed && !g.running ? 1 : 0);
   }
   case 'stop': {
     stopDetached(config.dataDir);
     await stopRunning(config);
     console.log(allTargets().some((f) => pointedAt(f) === url())
-      ? '✓ Stopped. Note: Claude Code still points at ccpager; run `ccpager disable` or it will fail.\n  (If installed as a service it will restart; use `ccpager uninstall` to remove it.)'
-      : '✓ Stopped.');
+      ? 'Stopped. Note: Claude Code still points at ccpager; run `ccpager disable` or it will fail.\n  (If installed as a service it will restart; use `ccpager uninstall` to remove it.)'
+      : 'Stopped.');
     break;
   }
   case 'on':
@@ -334,7 +334,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     const st = writeState(config.dataDir, feature ? { [feature]: want, ...(want ? { enabled: true } : {}) } : { enabled: want });
     const eff = effectiveConfig(config, st);
     if (JSON_OUT) { console.log(JSON.stringify({ ok: true })); break; }
-    console.log(eff.enabled ? `✓ ccpager ${modeLine(eff)}` : '✓ ccpager OFF: requests now pass through unchanged (gateway stays in place, no reload needed)');
+    console.log(eff.enabled ? `ccpager ${modeLine(eff)}` : 'ccpager OFF: requests now pass through unchanged (gateway stays in place, no reload needed)');
     console.log('  Takes effect on the next request.' + (await isRunning(config.port) ? '' : ' (Gateway isn\'t running right now; this applies when it starts.)'));
     break;
   }
@@ -344,7 +344,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     let v; try { v = parseSetting(name, value); } catch (e) { fail(e.message); }
     if (name !== 'port') {
       writeState(config.dataDir, { [name]: v });
-      JSON_OUT ? console.log(JSON.stringify({ ok: true })) : console.log(`✓ ${name} = ${v} (applies on the next request)`);
+      JSON_OUT ? console.log(JSON.stringify({ ok: true })) : console.log(`${name} = ${v} (applies on the next request)`);
       break;
     }
     // Port change: start the gateway on the new port, repoint everything that used the old one, then stop the old one.
@@ -362,7 +362,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     for (const f of pointed) point(f, v);
     if (oldHealth?.pid) { try { process.kill(oldHealth.pid); } catch {} }
     JSON_OUT ? console.log(JSON.stringify({ ok: true, repointed: pointed.length }))
-      : console.log(`✓ port = ${v}${pointed.length ? `; repointed ${pointed.length} Claude Code setting(s). Reload VS Code to apply.` : ''}`);
+      : console.log(`port = ${v}${pointed.length ? `; repointed ${pointed.length} Claude Code setting(s). Reload VS Code to apply.` : ''}`);
     break;
   }
   case 'get': {
@@ -401,8 +401,8 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     const up = await ensureRunning();
     point(targetFile(proj));
     if (JSON_OUT) { console.log(JSON.stringify({ ok: true, running: up })); break; }
-    console.log(`✓ ${proj ? `Claude Code in ${proj}` : 'All Claude Code apps'} will use ${url()} (${targetFile(proj)}).` +
-      (up ? '' : `\n⚠ The gateway didn't start; check ${logPath(config.dataDir)}.`) + `\n  Undo with: ccpager disable${proj ? ` --project ${proj}` : ''}`);
+    console.log(`${proj ? `Claude Code in ${proj}` : 'All Claude Code apps'} will use ${url()} (${targetFile(proj)}).` +
+      (up ? '' : `\nWarning: the gateway didn't start; check ${logPath(config.dataDir)}.`) + `\n  Undo with: ccpager disable${proj ? ` --project ${proj}` : ''}`);
     break;
   }
   case 'disable': {  // ccpager disable [--project DIR]
@@ -411,7 +411,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     unpoint(targetFile(proj));
     if (proj) setProjects(projects().filter((p) => p !== proj));
     JSON_OUT ? console.log(JSON.stringify({ ok: true }))
-      : console.log(`✓ ${proj ? `Claude Code in ${proj}` : 'Claude Code'} talks to Anthropic directly again.`);
+      : console.log(`${proj ? `Claude Code in ${proj}` : 'Claude Code'} talks to Anthropic directly again.`);
     break;
   }
   case 'stats': {
@@ -426,7 +426,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     const check = await checkForUpdate({ dataDir: config.dataDir, force });
     if (rest.includes('--check')) {
       if (JSON_OUT) console.log(JSON.stringify(check));
-      else if (check.error && !check.latest) console.log(`✗ Couldn't check for updates: ${check.error}`);
+      else if (check.error && !check.latest) console.log(`Couldn't check for updates: ${check.error}`);
       else console.log(check.newer ? `Version ${check.latest} is available (you have ${check.current}). Run \`ccpager update\`.\n${check.url}` : `ccpager ${check.current} is the latest version.${check.error ? ` (check failed: ${check.error}; showing the last answer)` : ''}`);
       break;
     }
@@ -450,7 +450,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     const now = execFileSync(process.execPath, [fileURLToPath(import.meta.url), 'version', '--json'], { encoding: 'utf8' });
     const to = JSON.parse(now.trim().split('\n').pop()).version;
     JSON_OUT ? console.log(JSON.stringify({ ok: true, updated: true, from: VERSION, to, did, restarted }))
-      : console.log(`✓ ${did}: ccpager ${VERSION} → ${to}${restarted ? ', gateway restarted' : ''}. Reopen the settings window to use the new version.`);
+      : console.log(`${did}: ccpager ${VERSION} → ${to}${restarted ? ', gateway restarted' : ''}. Reopen the settings window to use the new version.`);
     break;
   }
   case 'usage': {   // plan limits: session window, weekly cap, pace and predicted run-out
@@ -470,7 +470,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
       const remove = sub === 'remove' || rest.includes('--remove');
       const bin = installKind() === 'deb' ? 'ccpager' : `"${process.execPath}" "${fileURLToPath(import.meta.url)}"`;
       const r = installHook({ remove, command: `${bin} hook run` });
-      JSON_OUT ? console.log(JSON.stringify({ ok: true, ...r })) : console.log(remove ? `✓ Bash output hook removed from ${r.file}` : `✓ Bash output hook installed in ${r.file}. New Claude Code sessions run noisy commands (git, npm, pytest…) in their quiet form.`);
+      JSON_OUT ? console.log(JSON.stringify({ ok: true, ...r })) : console.log(remove ? `Bash output hook removed from ${r.file}` : `Bash output hook installed in ${r.file}. New Claude Code sessions run noisy commands (git, npm, pytest…) in their quiet form.`);
       break;
     }
     fail('Usage: ccpager hook install|remove|run');
@@ -479,7 +479,7 @@ log       ${s.logFile}${fs.existsSync(s.logFile) ? '' : ' (not created yet)'}`);
     if (rest.includes('--uninstall')) {
       const base = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
       for (const f of [path.join(base, 'applications', 'io.github.ccpager.desktop'), path.join(base, 'icons', 'hicolor', 'scalable', 'apps', 'ccpager.svg')]) { try { fs.unlinkSync(f); } catch {} }
-      JSON_OUT ? console.log(JSON.stringify({ ok: true })) : console.log('✓ Removed ccpager from your app menu.');
+      JSON_OUT ? console.log(JSON.stringify({ ok: true })) : console.log('Removed ccpager from your app menu.');
       break;
     }
     const gui = path.join(ROOT, 'gui', 'ccpager_gui.py');
@@ -510,7 +510,7 @@ StartupNotify=true
 StartupWMClass=io.github.ccpager
 `);
       fs.chmodSync(desktop, 0o755);
-      JSON_OUT ? console.log(JSON.stringify({ ok: true, file: desktop })) : console.log(`✓ Added ccpager to your app menu (${desktop}). Search for "ccpager".`);
+      JSON_OUT ? console.log(JSON.stringify({ ok: true, file: desktop })) : console.log(`Added ccpager to your app menu (${desktop}). Search for "ccpager".`);
       break;
     }
     const child = spawn(python, [gui, '--node', process.execPath], { stdio: 'inherit', detached: !rest.includes('--wait') });

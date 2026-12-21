@@ -22,7 +22,7 @@ import { Stats } from '../src/stats.js';
 import { execFileSync, execFile } from 'node:child_process';
 
 let pass = 0;
-const test = async (name, fn) => { await fn(); pass++; console.log('  ✓', name); };
+const test = async (name, fn) => { await fn(); pass++; console.log('  ok', name); };
 const opts = { keepRecentTurns: 4, pageStep: 6, minPageChars: 1200 };
 
 /** Build a fake Claude Code session: each real turn = user text → tool_use Read → tool_result → assistant text. */

@@ -98,7 +98,7 @@ class Cli:
                 except json.JSONDecodeError:
                     res = {"ok": p.returncode == 0, "text": p.stdout}
                 if p.returncode != 0 and res.get("ok") is not False:
-                    res = {"ok": False, "error": (p.stderr or p.stdout).strip().lstrip("✗ ") or f"exit {p.returncode}"}
+                    res = {"ok": False, "error": (p.stderr or p.stdout).strip().removeprefix("error: ") or f"exit {p.returncode}"}
                 res.setdefault("ok", p.returncode == 0)
             except Exception as e:  # node missing, timeout, …
                 res = {"ok": False, "error": str(e)}
@@ -370,10 +370,10 @@ class Window(Adw.ApplicationWindow):
         used, rate = w.get("used"), w.get("ratePerHour")
         pace = f"{'+' if rate >= 0 else ''}{100 * rate:.1f}%/h" if rate is not None else None
         if used is not None and used >= 1:
-            lines.append("⚠ Limit reached")
+            lines.append("Limit reached")
         elif w.get("runOutAt") is not None:
             if w.get("runsOutBeforeReset"):
-                lines.append(f"⚠ At this pace ({pace}) it runs out at {fmt_clock(w['runOutAt'])}, before the reset")
+                lines.append(f"At this pace ({pace}) it runs out at {fmt_clock(w['runOutAt'])}, before the reset")
             else:
                 lines.append(f"At this pace ({pace}) it won't run out before the reset")
         elif pace:

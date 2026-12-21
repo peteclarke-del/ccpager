@@ -184,9 +184,9 @@ export function formatLimits(summary, now = Date.now()) {
     if (w.resetAt != null) when.push(w.expired ? 'window has reset; waiting for the next request' : `resets ${fmtClock(w.resetAt, now)} (in ${fmtDur(w.resetIn)})`);
     lines.push(`  ${w.label.padEnd(26)} ${bar(w.used)} ${pct}   ${when.join(' · ')}`);
     const pace = w.ratePerHour != null ? `${w.ratePerHour >= 0 ? '+' : ''}${(100 * w.ratePerHour).toFixed(1)}%/h` : null;
-    if (w.used != null && w.used >= 1) lines.push(`  ${''.padEnd(26)} ⚠ limit reached`);
-    else if (w.runOutAt != null) lines.push(`  ${''.padEnd(26)} at this pace (${pace}): runs out ${fmtClock(w.runOutAt, now)}, ${w.runsOutBeforeReset ? 'BEFORE the reset ⚠' : 'after the reset ✓'}`);
-    else if (pace) lines.push(`  ${''.padEnd(26)} pace ${pace}: won't run out before the reset ✓`);
+    if (w.used != null && w.used >= 1) lines.push(`  ${''.padEnd(26)} limit reached`);
+    else if (w.runOutAt != null) lines.push(`  ${''.padEnd(26)} at this pace (${pace}): runs out ${fmtClock(w.runOutAt, now)}, ${w.runsOutBeforeReset ? 'BEFORE the reset' : 'after the reset'}`);
+    else if (pace) lines.push(`  ${''.padEnd(26)} pace ${pace}: won't run out before the reset`);
   }
   const tail = [];
   if (summary.status) tail.push(`status ${summary.status}`);

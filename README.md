@@ -140,9 +140,9 @@ $ ccpager usage
 plan usage (from Anthropic's response headers, updated 2m ago)
 
   Session (5-hour window)    [███████░░░░░░░░░░░░░]  37%   started 14:02 (2h 10m in) · resets 19:02 (in 2h 50m)
-                             at this pace (+12.0%/h): runs out 19:40, after the reset ✓
+                             at this pace (+12.0%/h): runs out 19:40, after the reset
   Weekly, all models         [███░░░░░░░░░░░░░░░░░]  14%   started Thu 09:00 (3d 2h in) · resets Thu 09:00 (in 3d 22h)
-                             pace +0.8%/h: won't run out before the reset ✓
+                             pace +0.8%/h: won't run out before the reset
 
   status allowed · binding window five_hour
 ```
