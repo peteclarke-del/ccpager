@@ -44,10 +44,10 @@ The window needs GTK 4 + libadwaita for Python, already present on most GNOME de
 | ![Overview](docs/overview.png) | ![Setup](docs/setup.png) |
 | ![Settings](docs/settings.png) | ![Logs](docs/logs.png) |
 
-- **Overview**: gateway status, the master on/off switch, where ccpager is in use, **plan usage** (5-hour session window and weekly cap as gauges, with time elapsed, reset time, current pace and the predicted run-out time, updating as you work), and a Savings card in three sections: tokens kept out, money (value of tokens kept out — priced for what each kind of saving avoided — cost of cache rewrites, the net, and the uncached ceiling) and limit (extra work that fits within your limit, and the extra time that buys per 5-hour window at your current pace), each for today, 7 days and all time. A red warning appears if Claude Code is pointed at ccpager while the gateway is down, with a one-click fix.
-- **Setup**: run at login, route **all Claude Code apps** (VS Code, JetBrains, desktop app, CLI) or only **specific project folders**, add/remove the app-menu launcher, and remove everything.
-- **Settings**: paging, 1-hour cache, model routing, limit protection, helper-subagent routing and terse output; the small and helper models; tuning (steps kept, paging step, minimum size, fresh budget, large-context threshold, protection threshold, helper output and thinking caps); local port. Changes save immediately and apply to the next request; a port change restarts the gateway and updates Claude Code's settings for you. The protect model is set from the terminal (`ccpager set protectModel ...`).
-- **Logs**: one line per request, following live.
+- Overview: gateway status, the master on/off switch, where ccpager is in use, **plan usage** (5-hour session window and weekly cap as gauges, with time elapsed, reset time, current pace and the predicted run-out time, updating as you work), and a Savings card in three sections: tokens kept out, money (value of tokens kept out — priced for what each kind of saving avoided — cost of cache rewrites, the net, and the uncached ceiling) and limit (extra work that fits within your limit, and the extra time that buys per 5-hour window at your current pace), each for today, 7 days and all time. A red warning appears if Claude Code is pointed at ccpager while the gateway is down, with a one-click fix.
+- Setup: run at login, route **all Claude Code apps** (VS Code, JetBrains, desktop app, CLI) or only **specific project folders**, add/remove the app-menu launcher, and remove everything.
+- Settings: paging, 1-hour cache, model routing, limit protection, helper-subagent routing and terse output; the small and helper models; tuning (steps kept, paging step, minimum size, fresh budget, large-context threshold, protection threshold, helper output and thinking caps); local port. Changes save immediately and apply to the next request; a port change restarts the gateway and updates Claude Code's settings for you. The protect model is set from the terminal (`ccpager set protectModel ...`).
+- Logs: one line per request, following live.
 
 The window runs the same `ccpager` commands you can type, so the window and the terminal always agree. Everything is saved in `~/.ccpager/state.json`.
 
@@ -55,9 +55,9 @@ The window runs the same `ccpager` commands you can type, so the window and the 
 
 ccpager checks GitHub's releases page for a newer version at most once a day (one small request; nothing else is sent). When one exists, the Overview shows an **Update available** row with **Update & restart**, and `ccpager status` says so. The update depends on how ccpager was installed:
 
-- **package**: downloads the new `.deb`, verifies it against the release's `SHA256SUMS`, installs it (your desktop asks for your password), restarts the gateway and reopens the window;
-- **clone**: `git pull --ff-only`, then the same restart;
-- **unpacked by hand**: the release page is opened instead.
+- package: downloads the new `.deb`, verifies it against the release's `SHA256SUMS`, installs it (your desktop asks for your password), restarts the gateway and reopens the window;
+- clone: `git pull --ff-only`, then the same restart;
+- unpacked by hand: the release page is opened instead.
 
 Running replies are never cut off: the restart waits for them (see "Honest caveats"). From a terminal, `ccpager update --check` only looks and `ccpager update` does the whole thing. Turn the daily check off in Settings or with `ccpager off updates`. If the gateway is running an older version than the files on disk (after any update), the Overview's Gateway row says so and its Restart button is highlighted.
 
@@ -205,8 +205,8 @@ Prices are in `src/pricing.js` (from the Claude pricing page, Oct 2026); update 
 Removing old context changes the start of the prompt, so Anthropic rewrites the prompt cache from that point. On Opus 5.5 a cache write costs 25× (5-minute) to 40× (1-hour) a cache read. If your cache is warm (a 90%+ hit rate is normal for an active session), old context was only costing the cheap read rate, so moving the cutoff too often costs **more** than it saves, in dollars and in plan limit alike.
 
 So by default (smart mode) the cutoff only moves when:
-- **the cache is cold anyway**: a new or resumed session, after a compaction, or you've been away longer than the cache window, so the rewrite is free; or
-- **it pays off**: the removed tokens, re-read over the expected remainder of the session, outweigh the one-off rewrite. The expected remainder is at least 30 requests and grows with the session (a session that has already run 80 steps is assumed to run 80 more, capped at 150), since long sessions tend to keep going.
+- the cache is cold anyway: a new or resumed session, after a compaction, or you've been away longer than the cache window, so the rewrite is free; or
+- it pays off: the removed tokens, re-read over the expected remainder of the session, outweigh the one-off rewrite. The expected remainder is at least 30 requests and grows with the session (a session that has already run 80 steps is assumed to run 80 more, capped at 150), since long sessions tend to keep going.
 
 When it does move, it moves as far as it can (everything older than the kept steps), because the rewrite costs the same however far it moves and a bigger move delays the next one; moves are then at least `pageStep` steps apart. Otherwise it holds the previous cutoff and the request is byte-identical to the last one, so the cache keeps hitting. The cache window used for "cold" is the one Anthropic actually applied to your session (read from each response), not an assumption.
 
@@ -230,10 +230,10 @@ The current code, same script, three seeds: a long warm session costs **$12.08 a
 
 Paging only acts on history, so every tool output is sent in full at least once and written to the cache at full size. The fresh-result stage shrinks it before that first send, with two rules that keep every piece of information a reader could use:
 
-- **tidy**: strip ANSI colour, keep only the final state of lines redrawn with carriage returns (progress bars), drop trailing whitespace, collapse runs of blank lines, fold runs of identical lines into `line   [× N]`, and minify a result that is one large pretty-printed JSON document. Applied only when it saves at least 10% and 200 characters, so ordinary file reads are untouched.
-- **re-read**: when a tool reads the same file as an earlier result still in context, an unchanged file becomes a one-line reference to that message and a slightly changed one becomes a unified diff against it (used only when the diff is under 60% of the file). The earlier read is then pinned so paging cannot stub it out from under the diff; at most the 8 most recent pins are kept, so a long session still pages.
-- **budget**: a single result bigger than `freshBudget` characters (24k by default) keeps its first 120 and last 200 lines and elides the middle with a marker that says how to get it back (offset/limit, `head`, `sed -n`) — aimed at 60k-character test logs, `find` dumps and service logs. It only fires on output that looks mechanical: at least 60% of its non-blank lines are timestamps, log levels, test tallies, stack frames, hit-list entries or commit hashes. A `Read` result is never elided, and neither is `cat src/file.ts`, because source code does not look like that.
-- **matches**: a grep/rg hit list of 40+ lines across 8+ files becomes the first 3 matches per file plus `+N more in file`, which is the same thing a reader takes from it. Both are lossy, so they run only on the newest result and say exactly what was removed.
+- tidy: strip ANSI colour, keep only the final state of lines redrawn with carriage returns (progress bars), drop trailing whitespace, collapse runs of blank lines, fold runs of identical lines into `line   [× N]`, and minify a result that is one large pretty-printed JSON document. Applied only when it saves at least 10% and 200 characters, so ordinary file reads are untouched.
+- re-read: when a tool reads the same file as an earlier result still in context, an unchanged file becomes a one-line reference to that message and a slightly changed one becomes a unified diff against it (used only when the diff is under 60% of the file). The earlier read is then pinned so paging cannot stub it out from under the diff; at most the 8 most recent pins are kept, so a long session still pages.
+- budget: a single result bigger than `freshBudget` characters (24k by default) keeps its first 120 and last 200 lines and elides the middle with a marker that says how to get it back (offset/limit, `head`, `sed -n`) — aimed at 60k-character test logs, `find` dumps and service logs. It only fires on output that looks mechanical: at least 60% of its non-blank lines are timestamps, log levels, test tallies, stack frames, hit-list entries or commit hashes. A `Read` result is never elided, and neither is `cat src/file.ts`, because source code does not look like that.
+- matches: a grep/rg hit list of 40+ lines across 8+ files becomes the first 3 matches per file plus `+N more in file`, which is the same thing a reader takes from it. Both are lossy, so they run only on the newest result and say exactly what was removed.
 
 The decision is made once, on the newest message only, and remembered per session; on every later request the same bytes are sent, so this never invalidates the prompt cache. Error results and results already paged are left alone. `ccpager stats` reports fresh results tidied. Turn it off with `ccpager off fresh`; `CCPAGER_REREAD_DIFF=false` keeps tidy but not diffs.
 
